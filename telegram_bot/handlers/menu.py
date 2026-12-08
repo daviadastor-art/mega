@@ -540,13 +540,18 @@ async def start_withdraw_flow(target_message, user_id, state: FSMContext, edit=F
         keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [premium_button(text="🔹 Syriatel Cash", callback_data="wit_gate_syriatel")],
             [premium_button(text="📲 Sham Cash (SYP)", callback_data="wit_gate_sham_syp")],
+            [premium_button(
+                text="💸 Wish Money (USD)", callback_data="wit_gate_wish_usd",
+                icon_custom_emoji_id="5427118703835625983",
+            )],
             [premium_button(text="↩️ القائمة الرئيسية", callback_data="back_to_main_menu")]
         ])
         await _deliver_flow_message(
             target_message,
             f"📬 <b>سحب من البوت (ليرة سورية):</b>\n\n"
             f"🪙 رصيدك: <code>{safe_balance(user):,} ل.س جديدة</code>\n"
-            "🚧 السحب بالدولار غير متاح لأنك لم تقم بإيداع دولار سابقاً.\n\n"
+            "💸 يمكنك سحب رصيد الليرة إلى Wish Money بالدولار حسب سعر بيع الدولار المعتمد.\n"
+            "🚧 باقي وسائل السحب بالدولار تتطلب إيداعاً سابقاً بالدولار.\n\n"
             "اختر طريقة السحب:",
             reply_markup=keyboard,
             edit=edit,
@@ -2766,7 +2771,10 @@ async def process_withdraw_gateway(callback: CallbackQuery, state: FSMContext):
     if gateway == 'mtn':
         await callback.answer("⚠️ طريقة MTN Cash غير متاحة حالياً. اختر وسيلة دفع أخرى.", show_alert=True)
         return
-    await state.update_data(withdraw_gateway=gateway)
+    await state.update_data(
+        withdraw_gateway=gateway,
+        **({"withdraw_currency": "usd"} if gateway == "wish_usd" else {}),
+    )
 
     prompt = {
         'syriatel': "🔹 <b>سحب سيريتل كاش:</b>\n\nيرجى إدخال رقم الهاتف المستلم:",

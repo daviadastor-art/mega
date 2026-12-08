@@ -130,6 +130,27 @@ class WishMoneyWithdrawalFlowTests(unittest.IsolatedAsyncioTestCase):
         wish = next(button for button in buttons if button.callback_data == "wit_gate_wish_usd")
         self.assertEqual(wish.icon_custom_emoji_id, WISH_EMOJI_ID)
 
+    async def test_user_without_usd_deposit_sees_wish_money_on_initial_withdrawal_screen(self):
+        target = SimpleNamespace(answer=AsyncMock())
+        state = SimpleNamespace(update_data=AsyncMock(), set_state=AsyncMock())
+        with (
+            patch.object(menu, "_ensure_service_gate", new=AsyncMock(return_value=True)),
+            patch.object(menu.repo, "get_user", return_value={"bot_balance": 2000, "player_id": "player-1"}),
+            patch.object(menu, "safe_balance", return_value=2000),
+            patch.object(menu, "has_pending_transaction", return_value=False),
+            patch.object(menu, "has_usd_deposits_approved", return_value=False),
+        ):
+            self.assertTrue(await menu.start_withdraw_flow(target, 501, state))
+
+        self.assertIn("Wish Money بالدولار", target.answer.await_args.args[0])
+        buttons = [
+            button
+            for row in target.answer.await_args.kwargs["reply_markup"].inline_keyboard
+            for button in row
+        ]
+        wish = next(button for button in buttons if button.callback_data == "wit_gate_wish_usd")
+        self.assertEqual(wish.icon_custom_emoji_id, WISH_EMOJI_ID)
+
     async def test_wish_withdrawal_requests_recipient_and_explains_manual_review(self):
         callback = SimpleNamespace(
             data="wit_gate_wish_usd",
@@ -138,6 +159,9 @@ class WishMoneyWithdrawalFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         state = SimpleNamespace(update_data=AsyncMock(), set_state=AsyncMock())
         await menu.process_withdraw_gateway(callback, state)
+        state.update_data.assert_awaited_once_with(
+            withdraw_gateway="wish_usd", withdraw_currency="usd"
+        )
         prompt = callback.message.edit_text.await_args.args[0]
         self.assertIn("Wish Money", prompt)
         self.assertIn("تحويل يدوي", prompt)
