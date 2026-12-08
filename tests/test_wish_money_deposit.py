@@ -109,6 +109,59 @@ class WishMoneyDepositFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Wish Money (USD)", caption)
         self.assertIn("صورة مرفقة", caption)
 
+
+class WishMoneyWithdrawalFlowTests(unittest.IsolatedAsyncioTestCase):
+    def test_usd_payout_uses_the_configured_sell_rate_and_cent_rounding(self):
+        gross, fee, payout = menu.calculate_usd_withdrawal_breakdown(300000, 15000, 5)
+        self.assertEqual(str(gross), "20.00")
+        self.assertEqual(str(fee), "1.00")
+        self.assertEqual(str(payout), "19.00")
+
+    async def test_usd_withdrawal_menu_shows_wish_money_with_matching_custom_icon(self):
+        callback = SimpleNamespace(
+            data="wit_curr_usd",
+            message=SimpleNamespace(edit_text=AsyncMock()),
+            answer=AsyncMock(),
+        )
+        state = SimpleNamespace(update_data=AsyncMock(), set_state=AsyncMock())
+        await menu.process_withdraw_currency(callback, state)
+        keyboard = callback.message.edit_text.await_args.kwargs["reply_markup"]
+        buttons = [button for row in keyboard.inline_keyboard for button in row]
+        wish = next(button for button in buttons if button.callback_data == "wit_gate_wish_usd")
+        self.assertEqual(wish.icon_custom_emoji_id, WISH_EMOJI_ID)
+
+    async def test_wish_withdrawal_requests_recipient_and_explains_manual_review(self):
+        callback = SimpleNamespace(
+            data="wit_gate_wish_usd",
+            message=SimpleNamespace(edit_text=AsyncMock()),
+            answer=AsyncMock(),
+        )
+        state = SimpleNamespace(update_data=AsyncMock(), set_state=AsyncMock())
+        await menu.process_withdraw_gateway(callback, state)
+        prompt = callback.message.edit_text.await_args.args[0]
+        self.assertIn("Wish Money", prompt)
+        self.assertIn("تحويل يدوي", prompt)
+        self.assertIn("لن يتم إرسال أي مبلغ تلقائياً", prompt)
+        self.assertTrue(menu.validate_recipient_by_gateway("wish_usd", "wish-account-123")[0])
+        self.assertFalse(menu.validate_recipient_by_gateway("wish_usd", "x")[0])
+
+    async def test_admin_withdrawal_summary_labels_wish_as_manual_usd(self):
+        text = menu.format_withdraw_admin_message(
+            tx_id=91, telegram_id="1001", username="player", entered_syp=30000,
+            gateway="wish_usd", recipient="wish-account-123", gross_label="10.00 USD",
+            commission_label="0.50 USD", net_label="9.50 USD", user_balance_before=0,
+            rate_display="1 USD = 3,000.00 ل.س جديدة",
+        )
+        self.assertIn("Wish Money • دولار (تحويل يدوي)", text)
+        self.assertIn("سعر الصرف المعتمد", text)
+        self.assertIn("1 USD = 3,000.00", text)
+        self.assertIn("30,000 ل.س جديدة", text)
+        self.assertIn("10.00 USD", text)
+        self.assertIn("0.50 USD", text)
+        self.assertIn("الصافي الواجب تحويله للمستخدم", text)
+        self.assertIn("9.50 USD", text)
+        self.assertIn("غير متاح لهذه الوسيلة", text)
+
     async def test_review_target_is_dedicated_and_does_not_fall_through_to_general_deposits(self):
         with (
             patch.object(menu.settings, "WISH_MONEY_REVIEW_GROUP_ID", "-100wish-review"),

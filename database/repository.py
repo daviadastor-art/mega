@@ -734,18 +734,20 @@ def create_withdraw_transaction_atomic(
     amount_int = int(float(amount))
     method = str(payment_method or '').strip().lower()
     is_shamcash = method in {'sham_syp', 'sham_usd'}
-    payout_amount = Decimal(str(withdraw_net_amount or 0)) if is_shamcash else None
-    payout_currency = str(withdraw_currency or '').strip().upper() if is_shamcash else None
-    payout_recipient = str(withdraw_recipient or '').strip() if is_shamcash else None
+    stores_payout_details = is_shamcash or method == 'wish_usd'
+    payout_amount = Decimal(str(withdraw_net_amount or 0)) if stores_payout_details else None
+    payout_currency = str(withdraw_currency or '').strip().upper() if stores_payout_details else None
+    payout_recipient = str(withdraw_recipient or '').strip() if stores_payout_details else None
 
     if method == 'mtn':
         return {'success': False, 'reason': 'unsupported_payment_method', 'message': 'MTN Cash is no longer supported'}
 
-    if is_shamcash and (
+    if stores_payout_details and (
         not payout_recipient or payout_amount <= 0
         or payout_currency not in {'SYP', 'USD'}
         or (method == 'sham_syp' and payout_currency != 'SYP')
         or (method == 'sham_usd' and payout_currency != 'USD')
+        or (method == 'wish_usd' and payout_currency != 'USD')
     ):
         return {'success': False, 'reason': 'invalid_payout_details', 'message': 'Invalid Sham Cash payout details'}
 

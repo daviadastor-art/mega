@@ -1765,7 +1765,7 @@ async def approve_withdraw_callback(callback: CallbackQuery):
             tx,
             f"✅ <b>تمت عملية السحب بنجاح</b>\n\n"
             f"• رقم الطلب: <code>#{tx_id}</code>\n"
-            f"• المبلغ: <code>{int(float(tx['amount'])):,} SYP</code>"
+            f"• المبلغ: <code>{float(tx.get('withdraw_net_amount') or tx['amount']):,.2f} {tx.get('withdraw_currency') or 'SYP'}</code>"
         ),
         label="notify_user(withdraw approve)"
     )
@@ -1775,7 +1775,7 @@ async def approve_withdraw_callback(callback: CallbackQuery):
             f"✔️ <b>تم قبول طلب السحب</b>\n\n"
             f"📍 الطلب: <code>#{tx_id}</code>\n"
             f"🧑‍💼 المستخدم: <code>{tx['user_telegram_id']}</code>\n"
-            f"🪙 المبلغ: <code>{int(float(tx['amount'])):,} SYP</code>"
+            f"🪙 المبلغ: <code>{float(tx.get('withdraw_net_amount') or tx['amount']):,.2f} {tx.get('withdraw_currency') or 'SYP'}</code>"
         ),
         label="send_log(withdraw approve)"
     )
