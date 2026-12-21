@@ -67,7 +67,7 @@ def static_test():
  conn=CONN.read_text();main=MAIN.read_text();dash=DASH.read_text();repo=REPO.read_text()
  for token in ('gift_campaigns_table','gift_campaign_codes_table','gift_campaign_redemptions_table','UNIQUE(campaign_id, user_telegram_id)'):assert token in conn
  assert 'campaign_result = redeem_campaign_code' in repo
- assert "INTERVAL '24 hours'" in repo and "CAESAR-BONUS-%%" in repo
+ assert "INTERVAL '24 hours'" in repo and "يُسمح باسترداد كود واحد فقط" in repo
  assert 'admin_gift_campaigns_handler' in main and '/api/admin/gift-campaigns' in main
  for token in ("tab==='campaigns'",'function loadGiftCampaigns','قيمة كل كود','إجمالي الميزانية','نسخ جميع الأكواد'):assert token in dash
  assert 'setInterval(loadGiftCampaigns' not in dash
