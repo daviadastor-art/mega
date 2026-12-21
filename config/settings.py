@@ -52,13 +52,13 @@ DAILY_REPORT_ENABLED = os.getenv('DAILY_REPORT_ENABLED', 'true').lower() == 'tru
 AGENT_BALANCE_ALERT_THRESHOLD = int(os.getenv('AGENT_BALANCE_ALERT_THRESHOLD', '100000'))
 
 # Support Handles
-SUPPORT_LINK = os.getenv('SUPPORT_LINK', 'https://t.me/Mega_1Mega')
-SUPPORT_USERNAME = os.getenv('SUPPORT_USERNAME', '@Mega_1Mega')
+SUPPORT_LINK = os.getenv('SUPPORT_LINK', 'https://t.me/Mega77_Support')
+SUPPORT_USERNAME = os.getenv('SUPPORT_USERNAME', '@Mega77_Support')
 
 # Public iChancy Links
 WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://www.ichancy100.com')
 APP_DOWNLOAD_URL = os.getenv('APP_DOWNLOAD_URL', 'https://www.ichancy100.com')
-BETTING_URL = os.getenv('BETTING_URL', 'https://facebook.com/your-bot-page')
+BETTING_URL = os.getenv('BETTING_URL', 'https://www.facebook.com/share/1ALGT3akSg/')
 GAMES_URL = os.getenv('GAMES_URL', 'https://ichancy100.com/games')
 ROBERT_VIP_URL = os.getenv('ROBERT_VIP_URL', 'https://robert.vip/dashboard/games')
 ROBERT_VIP_REGISTER_URL = os.getenv('ROBERT_VIP_REGISTER_URL', 'https://robert.vip/register')
