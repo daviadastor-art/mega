@@ -45,7 +45,7 @@ def redemption_test():
  def run(already):
   cur=Cursor(already);DB.conn=Conn(cur);ns={'DatabaseManager':DB,'logger':Logger(),'datetime':datetime,'timezone':timezone};exec(compile(funcs({'redeem_campaign_code'}),str(REPO),'exec'),ns);return ns['redeem_campaign_code']('CODE','123'),DB.conn,cur
  result,conn,cur=run(False);assert result['ok'] and result['amount']==10000 and conn.committed
- sql=' '.join(x[0] for x in cur.calls);assert 'FOR UPDATE OF cc, c' in sql and 'users WHERE telegram_id=%s FOR UPDATE' in sql and 'INSERT INTO gift_campaign_redemptions' in sql and 'bonus_balance' in sql
+ sql=' '.join(x[0] for x in cur.calls);assert 'FOR UPDATE OF cc, c' in sql and 'users WHERE telegram_id=%s FOR UPDATE' in sql and 'INSERT INTO gift_campaign_redemptions' in sql and 'UPDATE users SET bot_balance' in sql and 'bonus_balance' not in sql
  result2,conn2,_=run(True);assert not result2['ok'] and result2['reason']=='user_limit' and conn2.rolled
 
 def ui_budget_test():

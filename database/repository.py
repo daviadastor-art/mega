@@ -2456,9 +2456,6 @@ def redeem_campaign_code(code, receiver_id):
             )
             bot_balance = int((cursor.fetchone() or [0])[0] or 0)
             message = f'تم تفعيل الكود وإضافة {amount_int:,} ل.س جديدة مباشرة إلى رصيد البوت العادي القابل للسحب. رصيدك الحالي: {bot_balance:,} ل.س جديدة.'
-        elif reward_type == 'bonus':
-            cursor.execute("UPDATE users SET bonus_balance=COALESCE(bonus_balance,0)+%s WHERE telegram_id=%s", (amount_int, receiver_tid))
-            message = f"تمت إضافة {amount_int:,} ل.س إلى رصيد مكافآت اللعب من حملة {campaign_name}."
         else:
             cursor.execute("UPDATE users SET bot_balance=COALESCE(bot_balance,0)+%s WHERE telegram_id=%s", (amount_int, receiver_tid))
             message = f"تمت إضافة {amount_int:,} ل.س إلى رصيدك القابل للسحب من حملة {campaign_name}."
@@ -2514,8 +2511,6 @@ def redeem_gift(code, receiver_id):
 
         gift_id, sender_telegram_id, dedicated_receiver, amount, is_redeemed = gift
         amount_int = int(amount)
-        code_upper = normalized_code.upper()
-        is_bonus_gift = code_upper.startswith('MEGA-BONUS-') or code_upper.startswith('CAESAR-BONUS-')
 
         if is_redeemed:
             conn.rollback()
@@ -2572,18 +2567,11 @@ def redeem_gift(code, receiver_id):
             conn.rollback()
             return False, "لقد تم استخدام هذا الكود مسبقاً!"
 
-        if is_bonus_gift:
-            cursor.execute(
-                "UPDATE users SET bonus_balance = COALESCE(bonus_balance, 0) + %s WHERE telegram_id = %s",
-                (amount_int, receiver_tid)
-            )
-            success_msg = f"تهانينا! تم تفعيل كود بونص بنجاح وإضافة {amount_int:,} ل.س إلى رصيد مكافآت اللعب."
-        else:
-            cursor.execute(
-                "UPDATE users SET bot_balance = COALESCE(bot_balance, 0) + %s WHERE telegram_id = %s",
-                (amount_int, receiver_tid)
-            )
-            success_msg = f"تهانينا! تم تفعيل كود كاش بنجاح وإضافة {amount_int:,} ل.س إلى رصيدك القابل للسحب."
+        cursor.execute(
+            "UPDATE users SET bot_balance = COALESCE(bot_balance, 0) + %s WHERE telegram_id = %s",
+            (amount_int, receiver_tid)
+        )
+        success_msg = f"تهانينا! تم تفعيل كود الهدية وإضافة {amount_int:,} ل.س إلى رصيد البوت المتاح للشحن والسحب."
 
         conn.commit()
         return True, success_msg

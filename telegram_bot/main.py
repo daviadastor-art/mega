@@ -443,15 +443,15 @@ async def generate_daily_report(bot: Bot, report_date=None):
 
         deposit_line = (
             f"├─ الطلبات المنشأة: <code>{num(deposit_stats.get('request_count'))}</code>\n"
-            f"├─ المقبولة: <code>{num(deposit_stats.get('successful_count'))} • {money(deposit_stats.get('successful_amount'))} ل.س</code>\n"
-            f"├─ قيد المراجعة: <code>{num(deposit_stats.get('pending_count'))} • {money(deposit_stats.get('pending_amount'))} ل.س</code>\n"
-            f"└─ مرفوضة/فاشلة/ملغاة: <code>{num(deposit_stats.get('unsuccessful_count'))} • {money(deposit_stats.get('unsuccessful_amount'))} ل.س</code>"
+            f"├─ المقبولة: <code>{num(deposit_stats.get('successful_count'))}</code>\n    المبلغ: <code>{money(deposit_stats.get('successful_amount'))} ل.س</code>\n"
+            f"├─ قيد المراجعة: <code>{num(deposit_stats.get('pending_count'))}</code>\n    المبلغ: <code>{money(deposit_stats.get('pending_amount'))} ل.س</code>\n"
+            f"└─ مرفوضة/فاشلة/ملغاة: <code>{num(deposit_stats.get('unsuccessful_count'))}</code>\n    المبلغ: <code>{money(deposit_stats.get('unsuccessful_amount'))} ل.س</code>"
         )
         withdrawal_line = (
             f"├─ الطلبات المنشأة: <code>{num(withdrawal_stats.get('request_count'))}</code>\n"
-            f"├─ المقبولة: <code>{num(withdrawal_stats.get('successful_count'))} • {money(withdrawal_stats.get('successful_amount'))} ل.س</code>\n"
-            f"├─ قيد المراجعة: <code>{num(withdrawal_stats.get('pending_count'))} • {money(withdrawal_stats.get('pending_amount'))} ل.س</code>\n"
-            f"└─ مرفوضة/فاشلة/ملغاة: <code>{num(withdrawal_stats.get('unsuccessful_count'))} • {money(withdrawal_stats.get('unsuccessful_amount'))} ل.س</code>"
+            f"├─ المقبولة: <code>{num(withdrawal_stats.get('successful_count'))}</code>\n    المبلغ: <code>{money(withdrawal_stats.get('successful_amount'))} ل.س</code>\n"
+            f"├─ قيد المراجعة: <code>{num(withdrawal_stats.get('pending_count'))}</code>\n    المبلغ: <code>{money(withdrawal_stats.get('pending_amount'))} ل.س</code>\n"
+            f"└─ مرفوضة/فاشلة/ملغاة: <code>{num(withdrawal_stats.get('unsuccessful_count'))}</code>\n    المبلغ: <code>{money(withdrawal_stats.get('unsuccessful_amount'))} ل.س</code>"
         )
 
         payment_lines = []
@@ -495,15 +495,15 @@ async def generate_daily_report(bot: Bot, report_date=None):
             "💱 <b>تفصيل الإيداع والسحب حسب طريقة الدفع</b>\n" + payment_section + "\n\n"
             "🎮 <b>حركة اللعبة خلال اليوم</b>\n"
             f"├─ اللاعبون النشطون على اللعبة: <code>{num(game_stats.get('active_players'))}</code>\n"
-            f"├─ شحن اللعبة المكتمل: <code>{num(game_stats.get('game_load_count'))} عملية • {money(game_stats.get('game_load_amount'))} ل.س</code>\n"
-            f"├─ السحب من اللعبة المكتمل: <code>{num(game_stats.get('game_withdraw_count'))} عملية • {money(game_stats.get('game_withdraw_amount'))} ل.س</code>\n"
-            f"├─ شحن لعبة معلّق أُنشئ اليوم: <code>{num(game_stats.get('pending_game_load_count'))} • {money(game_stats.get('pending_game_load_amount'))} ل.س</code>\n"
+            f"├─ شحن اللعبة المكتمل: <code>{num(game_stats.get('game_load_count'))} عملية</code>\n    المبلغ: <code>{money(game_stats.get('game_load_amount'))} ل.س</code>\n"
+            f"├─ السحب من اللعبة المكتمل: <code>{num(game_stats.get('game_withdraw_count'))} عملية</code>\n    المبلغ: <code>{money(game_stats.get('game_withdraw_amount'))} ل.س</code>\n"
+            f"├─ شحن لعبة معلّق أُنشئ اليوم: <code>{num(game_stats.get('pending_game_load_count'))}</code>\n    المبلغ: <code>{money(game_stats.get('pending_game_load_amount'))} ل.س</code>\n"
             f"└─ عمليات لعبة كبيرة (≥ 1,000,000): <code>{num(game_stats.get('large_game_operations'))}</code>\n\n"
             "🧾 <b>قرارات المراجعة التي نُفذت اليوم</b>\n" + review_section + "\n\n"
             "🧩 <b>بقية أنواع العمليات وحالاتها</b>\n" + other_section + "\n\n"
             "⏳ <b>طلبات الإيداع والسحب المعلّقة الآن (رصيد قائمة الانتظار)</b>\n"
-            f"├─ إيداعات معلّقة حاليًا: <code>{num(current_deposit_count)} • {money(current_pending.get('deposit_bot', {}).get('amount'))} ل.س</code>\n"
-            f"└─ سحوبات معلّقة حاليًا: <code>{num(current_withdrawal_count)} • {money(current_pending.get('withdraw_bot', {}).get('amount'))} ل.س</code>\n\n"
+            f"├─ إيداعات معلّقة حاليًا: <code>{num(current_deposit_count)}</code>\n    المبلغ: <code>{money(current_pending.get('deposit_bot', {}).get('amount'))} ل.س</code>\n"
+            f"└─ سحوبات معلّقة حاليًا: <code>{num(current_withdrawal_count)}</code>\n    المبلغ: <code>{money(current_pending.get('withdraw_bot', {}).get('amount'))} ل.س</code>\n\n"
             "🏦 <b>الأرصدة الحالية وقت إعداد التقرير — ليست حركة اليوم</b>\n"
             f"├─ مجموع أرصدة المستخدمين في البوت: <code>{money(total_bot_balance)} ل.س</code>\n"
             f"├─ مجموع أرصدة اللعبة المسجلة للمستخدمين: <code>{money(game_stats.get('game_wallet_balance'))} ل.س</code>\n"

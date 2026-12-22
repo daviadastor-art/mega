@@ -613,7 +613,7 @@ def format_deposit_admin_message(tx_id, telegram_id, username, amount, currency,
     gateway_name = gateway_labels.get(gateway, gateway.upper())
     msg = (
         "📨 <b>طلب إيداع جديد</b>\n\n"
-        f"🔖 <b>رقم الطلب:</b> <code>#{tx_id}</code>\n"
+        f"🔖 <b>رقم الطلب:</b> <code>#{tx_id}</code>\n━━━━━━━━━━━━━━━\n"
         f"🧑‍💼 <b>المستخدم:</b> {username_text}\n"
         f"💬 <b>Telegram ID:</b> <code>{telegram_id}</code>\n"
     )
@@ -622,7 +622,7 @@ def format_deposit_admin_message(tx_id, telegram_id, username, amount, currency,
     if player_id:
         msg += f"🗝️ <b>Player ID:</b> <code>{player_id}</code>\n"
     msg += (
-        f"🪙 <b>المبلغ الأصلي:</b> <code>{amount:,} {currency}</code>\n"
+        f"━━━━━━━━━━━━━━━\n🪙 <b>المبلغ الأصلي:</b> <code>{amount:,} {currency}</code>\n"
         f"💹 <b>المكافئ بالليرة:</b> {_fmt_syp_dual(amount_syp)}\n"
         f"💳 <b>الوسيلة:</b> <code>{gateway_name}</code>\n"
         f"🔢 <b>الإثبات:</b> <code>{transfer_number}</code>\n"
@@ -657,8 +657,8 @@ def format_withdraw_admin_message(tx_id, telegram_id, username, entered_syp, gat
         f"📤 <b>طلب سحب #{tx_id} — ⏳ بانتظار موافقة الإدارة</b>\n"
         "عند الموافقة اليدوية يُسجَّل التحويل بعد تنفيذه من الإدارة؛ والتحويل الآلي متاح فقط للوسائل المدعومة.\n"
         "━━━━━━━━━━━━━━━\n"
-        f"👤 <b>اللاعب:</b> {name_text} • {username_text}\n"
-        f"🔢 <b>معرّفه:</b> {html.escape(str(player_id or 'غير متوفر'))} • <b>آيدي:</b> <code>{telegram_id}</code>\n"
+        f"👤 <b>اللاعب:</b> {name_text}\n💬 <b>تيليغرام:</b> {username_text}\n"
+        f"🔢 <b>معرّفه:</b> {html.escape(str(player_id or 'غير متوفر'))}\n🆔 <b>آيدي تيليغرام:</b> <code>{telegram_id}</code>\n"
     )
     if ichancy_username:
         msg += f"🎮 <b>حساب iChancy:</b> <code>{html.escape(str(ichancy_username))}</code>\n"
@@ -690,8 +690,8 @@ def format_withdraw_admin_message(tx_id, telegram_id, username, entered_syp, gat
         +
         "━━━━━━━━━━━━━━━\n"
         f"💰 <b>رصيده المتاح بعد الحجز:</b> {_fmt_syp_dual(user_balance_before)}\n"
-        f"📊 <b>إيداعات مقبولة:</b> {int(summary.get('deposits_count') or 0)} • <b>إجمالي الإيداعات:</b> {int(float(summary.get('deposits_total') or 0)):,} ل.س\n"
-        f"• <b>إجمالي السحوبات المدفوعة:</b> {int(float(summary.get('withdrawals_total') or 0)):,} ل.س • عددها: {int(summary.get('paid_withdrawals_count') or 0)}\n"
+        f"📊 <b>إيداعات مقبولة:</b> {int(summary.get('deposits_count') or 0)}\n💰 <b>إجمالي الإيداعات:</b> {int(float(summary.get('deposits_total') or 0)):,} ل.س\n"
+        f"• <b>إجمالي السحوبات المدفوعة:</b> {int(float(summary.get('withdrawals_total') or 0)):,} ل.س\n📊 <b>عدد السحوبات:</b> {int(summary.get('paid_withdrawals_count') or 0)}\n"
         f"🎁 <b>رصيد مكافآت اللعب الحالي:</b> {int(bonus_balance or 0):,} ل.س (ليس إجمالي المكافآت التاريخي; لا يوجد بونص مُفعّل إذا كان الرصيد صفراً)\n"
         f"⚡ <b>التحويل الآلي:</b> {'متاح عبر شام كاش فقط' if gateway in {'sham_syp', 'sham_usd'} else 'غير متاح لهذه الوسيلة؛ يتطلب تأكيد التحويل اليدوي'}\n"
         f"🕒 <b>وقت الطلب:</b> <code>{html.escape(str(request_time))}</code>\n"
@@ -701,7 +701,7 @@ def format_withdraw_admin_message(tx_id, telegram_id, username, entered_syp, gat
         "• موافق (سحب يدوي): يُستخدم بعد أن يحوّل المشرف المبلغ بنفسه.\n"
         "• قبول مبدئي / قيد التجهيز: إشعار للمستخدم فقط، دون تحويل أو تعديل الرصيد.\n"
         "• رفض: يطلب سبباً ثم يعيد المبلغ المحجوز وفق المسار الحالي.\n"
-        "• ملاحظة: ملاحظة داخلية في المجموعة. • مراسلة: رسالة مباشرة للمستخدم."
+        "• ملاحظة: ملاحظة داخلية في المجموعة.\n• مراسلة: رسالة مباشرة للمستخدم."
     )
     return msg
 
@@ -885,7 +885,7 @@ async def deposit_to_player_game(
             f"🧧 بونص اللعب المرفق: {bonus_amount:,} ل.س جديدة\n"
             f"🎟️ رصيد الأكواد المستخدم: {promo_amount:,} ل.س جديدة\n"
             f"💹 الإجمالي المحوّل: {api_total_to_game:,} ل.س جديدة\n"
-            f"📍 المعاملة: <code>#{tx_id}</code> • ✅ تمّت"
+            f"📍 المعاملة: <code>#{tx_id}</code>\n✅ تمّت"
             f"{balance_details}\n"
             f"\n👛 رصيد المستخدم في البوت بعد الشحن: {int(confirmation.get('bot_balance') or 0):,} ل.س جديدة\n"
             "ℹ️ أرصدة المنصة تُقرأ قبل العملية وبعدها وقد تتأثر بحركة متزامنة لمستخدمين آخرين.\n"
@@ -1064,7 +1064,7 @@ async def withdraw_from_player_game(
             f"🕹️ حساب اللعبة: {player_id}\n"
             f"💹 المسحوب من اللعبة: {int(amount_nsp):,} ل.س جديدة\n"
             f"🔷 المبلغ الكامل المضاف لرصيد البوت: {cash_credited:,} ل.س جديدة\n"
-            f"📍 المعاملة: <code>#{tx_id}</code> • ✅ تمّت"
+            f"📍 المعاملة: <code>#{tx_id}</code>\n✅ تمّت"
             f"{balance_details}\n"
             f"\n👛 رصيد المستخدم في البوت: {int(settlement.get('old_balance') or 0):,} ← {int(settlement.get('new_balance') or 0):,} ل.س جديدة\n"
             "ℹ️ أرصدة المنصة تُقرأ قبل العملية وبعدها وقد تتأثر بحركة متزامنة لمستخدمين آخرين.\n"
@@ -1227,13 +1227,13 @@ def _format_auto_deposit_report(tx_id, tx, user, profile, provider_label, extern
     spins_text = "فُعّلت 1 لفة مجانية للاعب" if approval_result.get('daily_spin_added') else "لم تُضف لفة مجانية (لم تتحقق أهلية اللفة اليومية)"
     return (
         f"✅ <b>إيداع مُتحقَّق منه تلقائياً — {html.escape(provider_name)}</b>\n"
-        f"🆔 طلب <code>#{tx_id}</code> • ⏱ {html.escape(elapsed_text)} منذ الإنشاء\n"
+        f"🆔 طلب <code>#{tx_id}</code>\n⏱ {html.escape(elapsed_text)} منذ الإنشاء\n"
         "━━━━━━━━━━━━━━━\n"
         f"👤 {html.escape(str(user_name))}\n"
-        f"🔢 معرّفه <code>{html.escape(str(player_id))}</code> • آيدي <code>{html.escape(telegram_id)}</code>\n"
+        f"🔢 معرّفه <code>{html.escape(str(player_id))}</code>\n🆔 آيدي تيليغرام: <code>{html.escape(telegram_id)}</code>\n"
         f"🎮 حساب iChancy: <code>{html.escape(str(ichancy_username))}</code>\n"
         "━━━━━━━━━━━━━━━\n"
-        f"💰 المبلغ: <code>{html.escape(original_amount_text)} {html.escape(currency)}</code> (أُضيف <code>{amount_added:,} ل.س</code>)\n"
+        f"💰 المبلغ: <code>{html.escape(original_amount_text)} {html.escape(currency)}</code>\n✅ المبلغ المضاف: <code>{amount_added:,} ل.س</code>\n"
         f"🧾 رقم العملية: <code>{html.escape(str(ref_text))}</code>\n"
         f"📤 المرسل: <code>{html.escape(str(sender))}</code>\n"
         f"📥 كود الاستقبال: <code>{html.escape(str(receiving_code))}</code>\n"
@@ -1246,7 +1246,7 @@ def _format_auto_deposit_report(tx_id, tx, user, profile, provider_label, extern
         f"• إجمالي سحوباته: <code>{int(profile.get('total_withdrawals') or 0):,} ل.س</code>\n"
         f"💼 رصيده في البوت الآن: <code>{int(approval_result.get('new_balance') or 0):,} ل.س</code>\n"
         "━━━━━━━━━━━━━━━\n"
-        f"♻️ رصيد البونص السابق: <code>{bonus_before:,} ل.س</code> • بعد الإيداع: <code>{bonus_after:,} ل.س</code>\n"
+        f"♻️ رصيد البونص السابق: <code>{bonus_before:,} ل.س</code>\n🎁 رصيد البونص بعد الإيداع: <code>{bonus_after:,} ل.س</code>\n"
         "ملاحظة: هذا التقرير يعرض حالة البونص الفعلية؛ مسار الإيداع الحالي لا يصفّر البونص القديم تلقائياً.\n"
         "━━━━━━━━━━━━━━━\n"
         f"🎁 البونص: {html.escape(bonus_text)}\n"
@@ -4452,14 +4452,7 @@ async def process_gift_redeem(message: Message, state: FSMContext):
             sender_id = gift_data.get('sender_telegram_id', 'غير معروف')
             amount = int(gift_data.get('amount') or gift_data.get('reward_amount') or 0)
             normalized_code = str(code).strip().upper()
-            if normalized_code.startswith('MEGA-PLAY-'):
-                type_label = "رصيد البوت العادي القابل للسحب"
-            elif normalized_code.startswith('JUDE-PLAY-'):
-                type_label = "رصيد مقيّد لشحن iChancy"
-            elif normalized_code.startswith(('JUDE-BONUS-', 'MEGA-BONUS-', 'CAESAR-BONUS-')) or gift_data.get('reward_type') == 'bonus':
-                type_label = "رصيد مكافآت اللعب غير القابل للسحب"
-            else:
-                type_label = "رصيد البوت النقدي"
+            type_label = "رصيد البوت المتاح للشحن والسحب"
             total_uses = int(
                 gift_data.get('code_max_redemptions')
                 or gift_data.get('max_redemptions')
