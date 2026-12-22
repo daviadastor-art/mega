@@ -1,6 +1,8 @@
 from telegram_bot.keyboards.premium import premium_button
 import logging
 import asyncio
+from telegram_bot.deposit_notice import deposit_notice, mark_deposit_prompt
+from telegram_bot.keyboards.inline import get_deposit_followup_keyboard
 import time
 import random
 import string
@@ -388,9 +390,12 @@ async def send_log_message(bot, text, parse_mode="HTML"):
         logger.warning(f"send_log_message failed: {e}")
 
 
-async def notify_user_about_transaction(bot, tx, text):
+async def notify_user_about_transaction(bot, tx, text, *, deposit=False):
     try:
-        await bot.send_message(chat_id=tx['user_telegram_id'], text=text, parse_mode="HTML")
+        extra = {"reply_markup": get_deposit_followup_keyboard()} if deposit else {}
+        await bot.send_message(chat_id=tx['user_telegram_id'], text=text, parse_mode="HTML", **extra)
+        if deposit:
+            await mark_deposit_prompt(bot, tx['user_telegram_id'])
     except Exception as e:
         logger.warning(f"notify user failed: {e}")
 
@@ -1442,23 +1447,14 @@ async def approve_dep_callback(callback: CallbackQuery):
     bonus_net_risk = int(bonus_amount) - bonus_recovered_by_commission
 
     if bonus_amount > 0:
-        user_bonus_parts = []
         log_bonus_parts = []
         if public_bonus_amount > 0 and bonus_rule:
-            user_bonus_parts.append(f"🧧 <b>بونص العرض:</b> <code>{public_bonus_amount:,} SYP</code> — <code>{bonus_rule.get('title')}</code>")
             log_bonus_parts.append(f"🧧 بونص العرض: <code>{public_bonus_amount:,} SYP</code> — <code>{bonus_rule.get('title')}</code>")
         if vip_deposit_bonus > 0:
-            user_bonus_parts.append(f"🏅 <b>بونص VIP {vip_current_tier_name or ''}:</b> <code>{vip_deposit_bonus:,} SYP</code> (<code>{vip_deposit_pct:g}%</code>)")
             log_bonus_parts.append(f"🏅 بونص VIP: <code>{vip_deposit_bonus:,} SYP</code> (<code>{vip_deposit_pct:g}%</code>)")
         if vip_upgrade_reward > 0:
-            user_bonus_parts.append(f"✨ <b>مكافأة ترقية VIP:</b> <code>{vip_upgrade_reward:,} SYP</code> — <code>{vip_upgrade.get('new_tier')}</code>")
             log_bonus_parts.append(f"✨ مكافأة ترقية VIP: <code>{vip_upgrade_reward:,} SYP</code> — <code>{vip_upgrade.get('new_tier')}</code>")
 
-        bonus_user_line = (
-            "\n" + "\n".join(user_bonus_parts) +
-            f"\n🧧 <b>إجمالي البونص المضاف:</b> <code>{bonus_amount:,} SYP</code>" +
-            "\n🧧 <b>أُضيف مباشرة إلى رصيد البوت القابل للسحب</b>"
-        )
         risk_flag = "🔻" if bonus_net_risk > bonus_recovered_by_commission else "🔸"
         bonus_log_line = (
             "\n" + "\n".join(log_bonus_parts) +
@@ -1467,7 +1463,6 @@ async def approve_dep_callback(callback: CallbackQuery):
             f"(يُسترد من العمولة: <code>{bonus_recovered_by_commission:,}</code>)"
         )
     else:
-        bonus_user_line = ""
         bonus_log_line = ""
 
     # 🤝 الإحالات: تفعيل الإحالة عند أول إيداع مقبول، ثم إضافة العمولة فوراً إذا كان صاحب الإحالة مؤهلاً.
@@ -1518,11 +1513,8 @@ async def approve_dep_callback(callback: CallbackQuery):
         notify_user_about_transaction(
             callback.bot,
             tx,
-            f"✅ <b>تم قبول طلب الإيداع</b>\n\n"
-            f"• رقم الطلب: <code>#{tx_id}</code>\n"
-            f"• مبلغ الإيداع: {_fmt_syp_dual(deposit_amount)}"
-            f"{bonus_user_line}\n"
-            f"\n\n💳 <b>رصيدك النقدي بعد المعاملة:</b> {_fmt_syp_dual(new_balance)}"
+            deposit_notice(result, f"#{tx_id}"),
+            deposit=True,
         ),
         label="notify_user(deposit approve)"
     )
@@ -3325,10 +3317,10 @@ async def adm_referrals_toggle_callback(callback: CallbackQuery):
         "🤝 <b>نظام الإحالات</b>\n\n"
         f"الحالة الحالية: <b>{status}</b>\n\n"
         "شرائح العمولة:\n"
-        "• 3 إحالات نشطة = 3%\n"
-        "• 5 إحالات نشطة = 5%\n"
-        "• 10 إحالات نشطة = 10%\n\n"
-        "تُضاف العمولة فوراً إلى رصيد المُحيل عند قبول إيداع مؤهل للمُحال، وتُحسب على مبلغ الإيداع الأساسي فقط."
+        "• من 0 إلى 4 إحالات نشطة = 7%\n"
+        "• من 5 إلى 14 إحالة نشطة = 10%\n"
+        "• 15 إحالة نشطة فأكثر = 12%\n\n"
+        "تُحسب الأرباح أسبوعياً من صافي خسارة المحالين النشطين في اللعبة."
     )
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [premium_button(

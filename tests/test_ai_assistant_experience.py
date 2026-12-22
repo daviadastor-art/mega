@@ -36,7 +36,8 @@ class AIAssistantExperienceTests(unittest.TestCase):
         self.assertIsNotNone(keyboard)
         self.assertEqual(len(keyboard.inline_keyboard), 2)
         self.assertEqual(keyboard.inline_keyboard[0][0].text, "تواصل مع الدعم")
-        self.assertEqual(keyboard.inline_keyboard[0][0].url, "https://t.me/Mega_1Mega")
+        from config import settings
+        self.assertEqual(keyboard.inline_keyboard[0][0].url, settings.SUPPORT_LINK)
         self.assertEqual(keyboard.inline_keyboard[1][0].text, "عرض القائمة الرئيسية")
         self.assertEqual(keyboard.inline_keyboard[1][0].callback_data, "back_to_main_menu")
 
