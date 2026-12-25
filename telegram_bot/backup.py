@@ -73,6 +73,16 @@ def _portable_sql_dump(database_url: str, sql_path: Path) -> None:
                 ORDER BY table_schema, table_name
             """)
             tables = cursor.fetchall()
+            cursor.execute("""
+                SELECT sequencename FROM pg_sequences
+                WHERE schemaname = 'public'
+                ORDER BY sequencename
+            """)
+            sequences = [row[0] for row in cursor.fetchall()]
+            output.write("\n-- Sequences\n")
+            for seq_name in sequences:
+                quoted_seq = '"' + seq_name.replace('"', '""') + '"'
+                output.write(f"CREATE SEQUENCE IF NOT EXISTS \"public\".{quoted_seq} AS bigint START WITH 1;\n")
             for schema, table in tables:
                 qualified = f'"{schema.replace(chr(34), chr(34) * 2)}"."{table.replace(chr(34), chr(34) * 2)}"'
                 cursor.execute("""
@@ -105,6 +115,48 @@ def _portable_sql_dump(database_url: str, sql_path: Path) -> None:
                 for row in cursor.fetchall():
                     values = ', '.join(_format_value(value) for value in row)
                     output.write(f"INSERT INTO {qualified} ({', '.join(names)}) VALUES ({values});\n")
+            cursor.execute("""
+                SELECT sequencename FROM pg_sequences
+                WHERE schemaname = 'public'
+                ORDER BY sequencename
+            """)
+            output.write("\n-- Sequences\n")
+            for (seq_name,) in cursor.fetchall():
+                quoted_seq = '"' + seq_name.replace('"', '""') + '"'
+                output.write(f"CREATE SEQUENCE IF NOT EXISTS \"public\".{quoted_seq} AS bigint START WITH 1;\n")
+            cursor.execute("""
+                SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid)
+                FROM pg_constraint
+                WHERE connamespace = 'public'::regnamespace
+                  AND contype IN ('p', 'u', 'f', 'c')
+                ORDER BY CASE contype WHEN 'p' THEN 0 WHEN 'u' THEN 1 WHEN 'f' THEN 2 ELSE 3 END, conname
+            """)
+            output.write("\n-- Constraints (restored after data load)\n")
+            for table_ref, con_name, constraint_def in cursor.fetchall():
+                table_name = table_ref.split(".")[-1]
+                output.write(
+                    f'ALTER TABLE "public".{table_name} ADD CONSTRAINT '
+                    f'"{con_name.replace(chr(34), chr(34) * 2)}" {constraint_def};\n'
+                )
+            cursor.execute("""
+                SELECT indexdef FROM pg_indexes
+                WHERE schemaname = 'public'
+                  AND indexname NOT IN (
+                    SELECT conname FROM pg_constraint
+                    WHERE connamespace = 'public'::regnamespace AND conname IS NOT NULL
+                  )
+                ORDER BY indexname
+            """)
+            output.write("\n-- Indexes\n")
+            for (index_def,) in cursor.fetchall():
+                output.write(index_def.rstrip(";\n") + ";\n")
+            output.write("\n-- Sequence positions\n")
+            for seq_name in sequences:
+                quoted_seq = '"' + seq_name.replace('"', '""') + '"'
+                output.write(
+                    f"SELECT setval('\"public\".{quoted_seq}', "
+                    f"GREATEST((SELECT COALESCE(MAX(id), 1) FROM \"public\".\"{seq_name[:-7]}\"), 1), true);\n"
+                )
             output.write("COMMIT;\n")
     finally:
         connection.close()
