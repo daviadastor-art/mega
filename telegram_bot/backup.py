@@ -4,18 +4,20 @@ from __future__ import annotations
 import asyncio
 import gzip
 import html
+import json
 import logging
 import os
 import shutil
 import subprocess
 import tempfile
+import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from aiogram import Bot
 from aiogram.types import FSInputFile
 from psycopg2 import connect
-from psycopg2.extensions import adapt
 
 from config import settings
 
@@ -27,6 +29,34 @@ BACKUP_LOCK = asyncio.Lock()
 def _backup_name() -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     return f"mega_database_backup_{stamp}.sql.gz"
+
+
+def _format_value(value) -> str:
+    """Serialize any column value to a portable SQL literal."""
+    if value is None:
+        return 'NULL'
+    if isinstance(value, str):
+        return "'" + value.replace("'", "''") + "'"
+    if isinstance(value, bool):
+        return 'TRUE' if value else 'FALSE'
+    if isinstance(value, (int, Decimal, float)):
+        return str(value)
+    if isinstance(value, datetime):
+        if value.tzinfo:
+            return f"'{value.isoformat()}'::timestamptz"
+        return f"'{value.isoformat()}'::timestamp"
+    if isinstance(value, memoryview):
+        return f"'{bytes(value).hex()}'::bytea"
+    if isinstance(value, (dict, list)):
+        return "'" + json.dumps(value, ensure_ascii=False).replace("'", "''") + "'::jsonb"
+    if isinstance(value, (bytes, bytearray)):
+        return f"'{bytes(value).hex()}'::bytea"
+    if isinstance(value, (uuid.UUID,)):
+        return f"'{value}'::uuid"
+    try:
+        return "'" + str(value).replace("'", "''") + "'"
+    except Exception:
+        return 'NULL'
 
 
 def _portable_sql_dump(database_url: str, sql_path: Path) -> None:
@@ -73,7 +103,7 @@ def _portable_sql_dump(database_url: str, sql_path: Path) -> None:
                 output.write(f"DROP TABLE IF EXISTS {qualified} CASCADE;\nCREATE TABLE {qualified} (\n  " + ",\n  ".join(definitions) + "\n);\n")
                 cursor.execute(f"SELECT * FROM {qualified}")
                 for row in cursor.fetchall():
-                    values = ', '.join('NULL' if value is None else adapt(value).getquoted().decode('utf-8') for value in row)
+                    values = ', '.join(_format_value(value) for value in row)
                     output.write(f"INSERT INTO {qualified} ({', '.join(names)}) VALUES ({values});\n")
             output.write("COMMIT;\n")
     finally:
@@ -135,6 +165,24 @@ def progress_text(percent: int, stage: str) -> str:
     )
 
 
+def _sanitize_error(exc: Exception) -> str:
+    """Return a short error detail with any connection credentials masked."""
+    text = f"{type(exc).__name__}: {exc}"
+    database_url = getattr(settings, "DATABASE_URL", None) or os.getenv("DATABASE_URL") or ""
+    if database_url:
+        text = text.replace(database_url, "postgres://***")
+    try:
+        from urllib.parse import urlparse
+        parsed = urlparse(database_url)
+        if parsed.hostname:
+            text = text.replace(parsed.hostname, "***")
+        if parsed.password:
+            text = text.replace(parsed.password, "***")
+    except Exception:
+        pass
+    return text[-400:]
+
+
 async def run_backup_and_send(bot: Bot, progress_message=None, trigger: str = "يدوي") -> bool:
     """Generate a full dump, send it to the configured channel, and clean temp files."""
     if BACKUP_LOCK.locked():
@@ -179,13 +227,13 @@ async def run_backup_and_send(bot: Bot, progress_message=None, trigger: str = "�
         except Exception as exc:
             logger.error("Database backup failed", exc_info=True)
             if progress_message:
+                detail = _sanitize_error(exc)
                 try:
                     await progress_message.edit_text(
                         "⚠️ <b>ما اكتمل النسخ الاحتياطي</b>\n\n"
-                        "تعذّر إنشاء النسخة أو إرسالها.\n\n"
-                        "🔎 تأكد من إعداد قاعدة البيانات، وتوفّر <code>pg_dump</code>، "
-                        "ومن صلاحية البوت في قناة النسخ.\n\n"
-                        "🔐 تم إخفاء تفاصيل الخطأ التقنية حفاظاً على أمان بيانات الاتصال.",
+                        f"❌ <b>الخطأ:</b> <code>{html.escape(detail)}</code>\n\n"
+                        "🔎 إذا كان الخطأ عن إرسال الملف، تأكد من صلاحية البوت في قناة النسخ.\n"
+                        "🔐 تم إخفاء بيانات الاتصال حفاظاً على الأمان.",
                         parse_mode="HTML",
                     )
                 except Exception:
